@@ -97,6 +97,18 @@ export default {
         }
         return json({login:info.login,scopes:info.scopes||[],has_user_read_chat:(info.scopes||[]).includes("user:read:chat"),has_user_bot:(info.scopes||[]).includes("user:bot"),broadcaster_id_present:!!broadcaster,moderator_check:moderatorStatus,chat_subscription_status:JSON.parse(await get(env.DB,"subscriptions")||"[]").find(x=>x.startsWith("channel.chat.message"))||"not attempted"});
       }
+      if(url.pathname==="/api/live-debug") {
+        const broadcaster=await get(env.DB,"broadcaster_id");
+        const last=await get(env.DB,"last_live_check");
+        const current=await active(env.DB);
+        let helix={status:"not_checked"};
+        try {
+          const app=await twitchToken(env,"client_credentials");
+          const streams=await api(env,app.access_token,"streams?user_id="+encodeURIComponent(broadcaster||""));
+          helix={status:"ok",live:!!streams.data?.length,stream_id:streams.data?.[0]?.id||null,login:streams.data?.[0]?.user_login||null};
+        } catch(e) { helix={status:"error",message:e.message.replace(/access_token[^,}]*/gi,"[redacted]")}; }
+        return json({broadcaster_id_present:!!broadcaster,last_check_seconds_ago:last?Math.round((Date.now()-Number(last))/1000):null,database_active_stream:current?.stream_id||null,helix});
+      }
       if(url.pathname==="/api/state") {
         try { await syncLive(env); } catch(error) { console.error("Live sync failed",error.message); }
         const current=await active(env.DB);
