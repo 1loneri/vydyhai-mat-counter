@@ -65,6 +65,22 @@ export default {
         const check=await env.DB.prepare("SELECT 1 AS ok").first();
         return json({worker:"ok",database:check?.ok===1?"ok":"error",twitch:await get(env.DB,"moderator_id")?"authorized":"not_configured",subscriptions:JSON.parse(await get(env.DB,"subscriptions")||"[]")});
       }
+      if(url.pathname==="/auth/diagnostics") {
+        const refresh=await get(env.DB,"moderator_refresh_token");
+        if(!refresh) return json({error:"Moderator authorization missing"},400);
+        const tokens=await twitchToken(env,"refresh_token",{refresh_token:refresh});
+        if(tokens.refresh_token) await put(env.DB,"moderator_refresh_token",tokens.refresh_token);
+        const validation=await fetch("https://id.twitch.tv/oauth2/validate",{headers:{Authorization:"OAuth "+tokens.access_token}});
+        const info=await validation.json();
+        if(!validation.ok) return json({error:"Token validation failed",status:validation.status},502);
+        const broadcaster=await get(env.DB,"broadcaster_id");
+        let moderatorStatus="unknown";
+        if(broadcaster) {
+          const res=await fetch("https://api.twitch.tv/helix/moderation/moderators?broadcaster_id="+encodeURIComponent(broadcaster)+"&user_id="+encodeURIComponent(info.user_id),{headers:{"Client-ID":env.TWITCH_CLIENT_ID,Authorization:"Bearer "+tokens.access_token}});
+          moderatorStatus=res.ok?"confirmed_or_not_listed":"unverified_"+res.status;
+        }
+        return json({login:info.login,scopes:info.scopes||[],has_user_read_chat:(info.scopes||[]).includes("user:read:chat"),has_user_bot:(info.scopes||[]).includes("user:bot"),broadcaster_id_present:!!broadcaster,moderator_check:moderatorStatus,chat_subscription_status:JSON.parse(await get(env.DB,"subscriptions")||"[]").find(x=>x.startsWith("channel.chat.message"))||"not attempted"});
+      }
       if(url.pathname==="/api/state") {
         const current=await active(env.DB);
         const best=await env.DB.prepare("SELECT MIN(count) AS best FROM streams WHERE ended_at IS NOT NULL").first();
