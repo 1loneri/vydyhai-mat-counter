@@ -1,0 +1,13 @@
+{
+  "name": "vydyhai-mat-counter",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vydyhai-records",
+      "database_id": "b322eeff-6854-480d-b5d7-55cb94ad1c66"
+    }
+  ]
+}
