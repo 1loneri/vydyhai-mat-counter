@@ -55,6 +55,22 @@ async function verify(req, raw, secret) {
 async function active(db) {
   return db.prepare("SELECT stream_id, count FROM streams WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1").first();
 }
+async function syncLive(env) {
+  const last=Number(await get(env.DB,"last_live_check")||0);
+  if(Date.now()-last<30000) return;
+  await put(env.DB,"last_live_check",Date.now());
+  const broadcaster=await get(env.DB,"broadcaster_id");
+  if(!broadcaster) return;
+  const token=await twitchToken(env,"client_credentials");
+  const streams=await api(env,token.access_token,"streams?user_id="+encodeURIComponent(broadcaster));
+  const live=streams.data?.[0];
+  if(live) {
+    await env.DB.prepare("UPDATE streams SET ended_at=? WHERE ended_at IS NULL AND stream_id<>?").bind(new Date().toISOString(),live.id).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO streams(stream_id,started_at,count) VALUES(?,?,0)").bind(live.id,live.started_at||new Date().toISOString()).run();
+  } else {
+    await env.DB.prepare("UPDATE streams SET ended_at=? WHERE ended_at IS NULL").bind(new Date().toISOString()).run();
+  }
+}
 export default {
   async fetch(request, env) {
     const url=new URL(request.url);
@@ -82,6 +98,7 @@ export default {
         return json({login:info.login,scopes:info.scopes||[],has_user_read_chat:(info.scopes||[]).includes("user:read:chat"),has_user_bot:(info.scopes||[]).includes("user:bot"),broadcaster_id_present:!!broadcaster,moderator_check:moderatorStatus,chat_subscription_status:JSON.parse(await get(env.DB,"subscriptions")||"[]").find(x=>x.startsWith("channel.chat.message"))||"not attempted"});
       }
       if(url.pathname==="/api/state") {
+        try { await syncLive(env); } catch(error) { console.error("Live sync failed",error.message); }
         const current=await active(env.DB);
         const best=await env.DB.prepare("SELECT MIN(count) AS best FROM streams WHERE ended_at IS NOT NULL").first();
         return json({count:current?.count??0,live:!!current,record:best?.best??null});
@@ -126,6 +143,7 @@ export default {
           const message=event.message?.text||"";
           const match=message.match(/^\s*(\d{1,7})\s+(.+)/s);
           if(match && /(?:нахуй|пизд|въеб|еба|бля|ху[йяие]|ёб|еб[аоуи])/iu.test(match[2])) {
+            await syncLive(env);
             const current=await active(env.DB);
             if(current) await env.DB.prepare("UPDATE streams SET count=? WHERE stream_id=?").bind(Number(match[1]),current.stream_id).run();
           }
