@@ -73,7 +73,7 @@ export default {
       if(url.pathname==="/auth/start") {
         if(!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return html("Cloudflare Twitch secrets are missing",503);
         const state=crypto.randomUUID()+crypto.randomUUID();
-        const params=new URLSearchParams({client_id:env.TWITCH_CLIENT_ID,redirect_uri:REDIRECT,response_type:"code",scope:"user:read:chat",state,force_verify:"true"});
+        const params=new URLSearchParams({client_id:env.TWITCH_CLIENT_ID,redirect_uri:REDIRECT,response_type:"code",scope:"user:read:chat user:bot",state,force_verify:"true"});
         return new Response(null,{status:302,headers:{Location:"https://id.twitch.tv/oauth2/authorize?"+params,"Set-Cookie":"twitch_oauth_state="+state+"; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/auth"}});
       }
       if(url.pathname==="/auth/callback") {
