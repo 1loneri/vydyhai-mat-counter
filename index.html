@@ -5,7 +5,7 @@
 <section class="panel" id="panel" hidden><h3>Настройка Twitch</h3><p>Авторизуйся своим аккаунтом модератора. Данные авторизации сохраняются только в этом браузере. В OBS можно включить взаимодействие с источником.</p><button id="login">Войти через Twitch</button><button class="secondary" id="logout">Выйти</button><p id="account"></p><button id="new">Новый стрим вручную</button><button id="finish" class="secondary">Завершить стрим вручную</button><button id="export" class="secondary">Экспорт истории</button><p>История хранится локально в браузере. Для настроек открой ссылку с <b>?setup=1</b>. Не передавай URL с токенами другим людям.</p><div id="history"></div></section>
 <script>
 (()=>{
-const CLIENT_ID='0nn6uymj2vjiirxh7stn5h7s6pycpb', CHANNEL='vydyhai_', REDIRECT='https://1loneri.github.io/vydyhai-mat-counter/', ALLOWED=new Set(['an_avocado1','lick0ver']);
+const CLIENT_ID='ak7ky64pzsbbbhq133wgixtagsuc2k', CHANNEL='vydyhai_', REDIRECT='https://1loneri.github.io/vydyhai-mat-counter/', ALLOWED=new Set(['an_avocado1','lick0ver']);
 const $=id=>document.getElementById(id), storageKey='vydyhai-mat-v2', authKey='vydyhai-oauth-v1';
 let data=JSON.parse(localStorage.getItem(storageKey)||'{"current":null,"records":[]}'), auth=JSON.parse(localStorage.getItem(authKey)||'null'), ws=null, keepAlive=null, pollTimer=null, broadcasterId=null, userId=null, liveChecked=false;
 const save=()=>localStorage.setItem(storageKey,JSON.stringify(data));
