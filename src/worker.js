@@ -82,6 +82,8 @@ export default {
         const token=await twitchToken(env,"authorization_code",{code:url.searchParams.get("code"),redirect_uri:REDIRECT});
         const who=await api(env,token.access_token,"users");
         const user=who.data?.[0]; if(!user) throw Error("Cannot identify Twitch account");
+        const existingModerator=await get(env.DB,"moderator_id");
+        if(existingModerator && existingModerator!==user.id) return html("This counter is already linked to another moderator account.",403);
         await put(env.DB,"moderator_id",user.id);
         await put(env.DB,"moderator_refresh_token",token.refresh_token);
         const results=await setup(env,user.id);
